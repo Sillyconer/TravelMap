@@ -1,0 +1,7 @@
+bin/
+*.class
+data/photos/
+data/state.dat
+data/*.tmp
+.DS_Store
+Thumbs.db

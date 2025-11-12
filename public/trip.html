@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Trip Details - Travel Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header id="topbar">
+      <div class="brand">Travel Map</div>
+      <nav>
+        <a class="nav-btn" href="/">Home</a>
+        <a class="nav-btn" href="/manage.html">Manage Trips</a>
+        <a class="nav-btn" href="/people.html">People</a>
+      </nav>
+    </header>
+
+    <main class="container">
+      <div id="trip-map" class="map" style="height: 50vh; margin-bottom: 12px;"></div>
+
+      <section id="trip-info" class="panel">
+  <h2 id="trip-title"></h2>
+  <div class="row" style="margin:8px 0 0 0;"><a id="edit-trip-link" class="nav-btn" href="#">Edit Trip</a></div>
+        <div class="row" id="trip-people" style="flex-wrap: wrap; gap:6px; margin:8px 0;"></div>
+        <div class="grid-2">
+          <div>
+            <div><strong>Budget:</strong> <span id="trip-budget"></span></div>
+            <div><strong>Spent:</strong> <span id="trip-spent"></span></div>
+            <div><strong>Dates:</strong> <span id="trip-dates"></span></div>
+            <div><strong>Rating:</strong> <span id="trip-rating"></span></div>
+          </div>
+          <div>
+            <div><strong>Description:</strong></div>
+            <div id="trip-desc"></div>
+          </div>
+        </div>
+        <section class="panel" style="margin-top:12px">
+          <h3>Add Photos</h3>
+          <div class="row" style="align-items:center">
+            <input type="file" id="trip-photo-input" accept="image/*" multiple style="display:none">
+            <button id="upload-photo-btn-trip" class="primary-btn" type="button">Choose Photos…</button>
+            <span class="hint">Select multiple images to stage them below, then assign places and save.</span>
+          </div>
+          <div class="row" style="margin-top:8px; align-items:center">
+            <label style="margin:0">Bulk place</label>
+            <select id="trip-bulk-place"></select>
+            <button id="trip-assign-selected" type="button">Assign to selected</button>
+            <button id="trip-upload-confirm" class="primary-btn" type="button">Save uploads</button>
+          </div>
+          <div class="hint">Tip: use Shift+Click to multi-select rows. EXIF GPS is used when available; otherwise, the assigned place's coordinates are used.</div>
+          <div id="trip-upload-staging" class="panel" style="padding:8px 0"></div>
+        </section>
+        <section class="panel" style="margin-top:12px">
+          <h3>Trip Tree</h3>
+          <div id="trip-tree"></div>
+        </section>
+  <h3>Photos</h3>
+  <div id="photo-controls" class="row" style="align-items:center; gap:8px; margin:4px 0 8px 0"></div>
+  <div id="photo-gallery"></div>
+      </section>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://unpkg.com/exifr/dist/lite.umd.js"></script>
+    <script src="/app.js"></script>
+  </body>
+ </html>

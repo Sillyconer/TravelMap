@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Manage Trips - Travel Map</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header id="topbar">
+      <div class="brand">Travel Map</div>
+      <nav>
+        <a class="nav-btn" href="/">Home</a>
+        <a class="nav-btn active" href="/manage.html">Manage Trips</a>
+        <a class="nav-btn" href="/people.html">People</a>
+      </nav>
+    </header>
+
+    <main class="manage-page">
+      <div class="container">
+        <div class="header-row">
+          <h1>Manage Trips</h1>
+          <a class="primary-btn" href="/add-trip.html">+ Add New Trip</a>
+        </div>
+        <ul id="manage-list" class="manage-list"></ul>
+        <section class="panel" style="margin-top:18px">
+          <h3>Maintenance</h3>
+          <div class="row">
+            <button id="clear-photos-btn" style="background:#b91c1c">Clear ALL photos</button>
+            <span class="hint">Removes every photo and deletes image files from disk.</span>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+ </html>

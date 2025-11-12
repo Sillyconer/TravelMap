@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Edit Trip - Travel Map</title>
+    <link rel="stylesheet" href="/styles.css">
+    <style>
+      .draggable { cursor: grab; }
+      .dragging { opacity: 0.6; }
+      .place-row { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px dashed #e5e7eb; }
+      .place-row input[type=text] { flex: 1; }
+    </style>
+  </head>
+  <body>
+    <header id="topbar">
+      <div class="brand">Travel Map</div>
+      <nav>
+        <a class="nav-btn" href="/">Home</a>
+        <a class="nav-btn" href="/manage.html">Manage Trips</a>
+        <a class="nav-btn" href="/people.html">People</a>
+      </nav>
+    </header>
+
+    <main class="container">
+      <h1 id="edit-title">Edit Trip</h1>
+
+      <section class="panel">
+        <h3>People</h3>
+        <div id="people-list"></div>
+        <div class="row" style="margin-top:8px">
+          <input type="text" id="new-person-name" placeholder="Add person by name">
+          <input type="color" id="new-person-color" value="#3b82f6" title="Color">
+          <button id="add-person-btn">Add</button>
+          <button id="save-trip-persons-btn" class="primary-btn">Save Trip People</button>
+        </div>
+        <div class="hint">Select multiple people for this trip. Manage the list or add new people here.</div>
+      </section>
+
+      <section class="panel">
+        <h3>Destinations (drag to reorder)</h3>
+        <div class="row">
+          <input type="text" id="geocode-q" placeholder="Search places to add">
+          <button id="geocode-btn">Search</button>
+        </div>
+        <ul id="geocode-results"></ul>
+        <h4>Places</h4>
+        <div id="places-list"></div>
+        <div class="row">
+          <button id="save-order-btn" class="primary-btn">Save Order</button>
+          <a id="view-trip-link" class="nav-btn" href="#">View Trip</a>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3>Add Photos (Bulk)</h3>
+        <div class="row" style="align-items:center">
+          <input type="file" id="edit-photo-input" accept="image/*" multiple style="display:none">
+          <button id="upload-photo-btn-edit" class="primary-btn" type="button">Choose Photos…</button>
+          <span class="hint">Stage multiple images, assign places in bulk, then save.</span>
+        </div>
+        <div class="row" style="margin-top:8px; align-items:center">
+          <label style="margin:0">Bulk place</label>
+          <select id="edit-bulk-place"></select>
+          <button id="edit-assign-selected" type="button">Assign to selected</button>
+          <button id="edit-upload-confirm" class="primary-btn" type="button">Save uploads</button>
+        </div>
+        <div class="hint">EXIF GPS is used when available; otherwise, the assigned place's coordinates are used. Tip: Shift+Click to multi-select rows.</div>
+        <div id="edit-upload-staging" class="panel" style="padding:8px 0"></div>
+      </section>
+
+      <section class="panel">
+        <h3>Manage Photo Associations</h3>
+        <div id="photo-manage-list"></div>
+      </section>
+    </main>
+
+    <script src="https://unpkg.com/exifr/dist/lite.umd.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>

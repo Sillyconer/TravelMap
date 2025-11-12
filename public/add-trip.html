@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Add Trip - Travel Map</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header id="topbar">
+      <div class="brand">Travel Map</div>
+      <nav>
+        <a class="nav-btn" href="/">Home</a>
+        <a class="nav-btn" href="/manage.html">Manage Trips</a>
+        <a class="nav-btn" href="/people.html">People</a>
+      </nav>
+    </header>
+
+    <main class="container">
+      <h1>Add New Trip</h1>
+      <form id="add-trip-form" class="panel">
+        <div class="grid-2">
+          <label>Name
+            <input type="text" id="trip-name" required>
+          </label>
+          <label>Color
+            <input type="color" id="trip-color" value="#2980b9">
+          </label>
+          <label>Budget
+            <input type="number" id="trip-budget" step="0.01" placeholder="0.00">
+          </label>
+          <label>Money Spent
+            <input type="number" id="trip-spent" step="0.01" placeholder="0.00">
+          </label>
+          <label>Start Date
+            <input type="date" id="trip-start">
+          </label>
+          <label>End Date
+            <input type="date" id="trip-end">
+          </label>
+          <label>Rating (0-5)
+            <input type="number" id="trip-rating" min="0" max="5" step="1">
+          </label>
+        </div>
+        <label>Description
+          <input type="text" id="trip-desc" placeholder="Short description">
+        </label>
+      </form>
+
+      <section class="panel">
+        <h3>People</h3>
+        <div id="add-trip-people-list"></div>
+        <div class="row" style="margin-top:8px">
+          <input type="text" id="add-person-name" placeholder="Add person by name">
+          <input type="color" id="add-person-color" value="#3b82f6">
+          <button id="add-person-inline">Add</button>
+        </div>
+        <div class="hint">Select one or more people for this trip. You can add new people here too.</div>
+      </section>
+
+      <section class="panel">
+        <h3>Destinations</h3>
+        <div class="row">
+          <input type="text" id="geocode-q" placeholder="Search places (e.g., Rome Colosseum)">
+          <button id="geocode-btn">Search</button>
+        </div>
+        <ul id="geocode-results"></ul>
+        <h4>Selected Destinations</h4>
+        <ul id="selected-places"></ul>
+      </section>
+
+      <section class="panel">
+        <h3>Photos (optional, Bulk)</h3>
+        <div class="row" style="align-items:center">
+          <input type="file" id="add-photo-input" accept="image/*" multiple style="display:none">
+          <button id="upload-photo-btn-add" class="primary-btn" type="button">Choose Photos…</button>
+          <span class="hint">Stage images now. They’ll be uploaded after the trip is created.</span>
+        </div>
+        <div class="row" style="margin-top:8px; align-items:center">
+          <label style="margin:0">Bulk place (from selected destinations)</label>
+          <select id="add-bulk-place"></select>
+          <button id="add-assign-selected" type="button">Assign to selected</button>
+        </div>
+        <div class="hint">If EXIF GPS is missing, the chosen destination’s coordinates will be used.</div>
+        <div id="add-upload-staging" class="panel" style="padding:8px 0"></div>
+        <div class="row" style="margin-top:12px">
+          <button id="create-trip-btn" class="primary-btn">Create Trip</button>
+        </div>
+      </section>
+    </main>
+
+    <script src="https://unpkg.com/exifr/dist/lite.umd.js"></script>
+    <script src="/app.js"></script>
+  </body>
+ </html>

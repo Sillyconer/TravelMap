@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>People - Travel Map</title>
+    <link rel="stylesheet" href="/styles.css">
+    <style>
+      .person-row { display:flex; gap:8px; align-items:center; padding:6px 0; border-bottom:1px dashed #e5e7eb; }
+      .person-row input[type=text] { flex: 1; }
+    </style>
+  </head>
+  <body>
+    <header id="topbar">
+      <div class="brand">Travel Map</div>
+      <nav>
+        <a class="nav-btn" href="/">Home</a>
+        <a class="nav-btn" href="/manage.html">Manage Trips</a>
+        <a class="nav-btn active" href="/people.html">People</a>
+      </nav>
+    </header>
+
+  <main class="container" id="people-admin">
+      <h1>People</h1>
+
+      <section class="panel">
+        <h3>Add Person</h3>
+        <div class="row">
+          <input type="text" id="person-name" placeholder="Name">
+          <input type="color" id="person-color" value="#3b82f6">
+          <button id="add-person">Add</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3>All People</h3>
+        <div id="people-admin-list"></div>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
