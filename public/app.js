@@ -392,45 +392,54 @@ async function initAddTripPage() {
     const rating = document.getElementById('trip-rating').value;
     const description = document.getElementById('trip-desc').value;
 
-    const trip = await createTrip(name, color);
-    await updateTrip(trip.id, { budget, spent, startDate, endDate, rating, description });
-    for (const p of selected) {
-      await addPlace(trip.id, p.name, p.lat, p.lng);
-    }
-    // Assign selected people to trip
-    if (pplHost) {
-      const ids = Array.from(pplHost.querySelectorAll('input[type=checkbox]')).filter(cb => cb.checked).map(cb => cb.dataset.pid).join(',');
-      if (ids) await fetch(`/api/trips/${trip.id}/persons`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ personIds: ids }).toString() });
-    }
-
-    // Upload staged photos (optional) using bulk rules
-    if (stagedAdd.length) {
-      await refreshTrips();
-      const t2 = trips.find(t => t.id === trip.id);
-      const mapIdxToPlace = new Map();
-      selected.forEach((p, idx) => {
-        const match = (t2.places || []).find(pl => pl.name === p.name || (Math.abs(pl.lat - p.lat) < 1e-6 && Math.abs(pl.lng - p.lng) < 1e-6));
-        if (match) mapIdxToPlace.set(idx, { id: match.id, lat: match.lat, lng: match.lng }); else mapIdxToPlace.set(idx, { id: null, lat: p.lat, lng: p.lng });
-      });
-      for (const item of stagedAdd) {
-        try {
-          if (!item.dataUrl && item.file) { try { item.dataUrl = await fileToDataUrl(item.file); } catch {} }
-          let lat = item.exifLat, lng = item.exifLng; let placeId = null;
-          if ((lat == null || lng == null) && item.selectedIndex != null) {
-            const mp = mapIdxToPlace.get(item.selectedIndex); if (mp) { lat = mp.lat; lng = mp.lng; placeId = mp.id; }
-          }
-          if (!item.dataUrl || lat == null || lng == null) continue;
-          const payload = { name: item.name || item.file?.name || 'photo', dataUrl: item.dataUrl, lat, lng }; if (placeId != null) payload.placeId = placeId; if (item.takenAt) payload.takenAt = item.takenAt;
-          const res = await fetch(`/api/trips/${trip.id}/photos`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-          if (!res.ok) {
-            let msg = '';
-            try { const data = await res.json(); msg = data?.error || ''; } catch { try { msg = await res.text(); } catch {} }
-            console.error('AddTrip upload failed', { status: res.status, msg });
-          }
-        } catch (e) { console.error('AddTrip upload error', e); }
+    try {
+      const trip = await createTrip(name, color);
+      // Update optional fields; ignore failures so flow continues
+      try { await updateTrip(trip.id, { budget, spent, startDate, endDate, rating, description }); } catch {}
+      // Add selected places (best-effort: continue on error)
+      const tasks = selected.map(p => addPlace(trip.id, p.name, Number(p.lat), Number(p.lng)).catch(e => console.error('addPlace failed', e)));
+      await Promise.all(tasks);
+      // Assign selected people to trip (best-effort)
+      if (pplHost) {
+        const ids = Array.from(pplHost.querySelectorAll('input[type=checkbox]')).filter(cb => cb.checked).map(cb => cb.dataset.pid).join(',');
+        if (ids) {
+          try { await fetch(`/api/trips/${trip.id}/persons`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ personIds: ids }).toString() }); } catch {}
+        }
       }
+      // Upload staged photos (optional) using bulk rules
+      if (stagedAdd.length) {
+        await refreshTrips();
+        const t2 = trips.find(t => t.id === trip.id) || { places: [] };
+        const mapIdxToPlace = new Map();
+        selected.forEach((p, idx) => {
+          const match = (t2.places || []).find(pl => pl.name === p.name || (Math.abs(pl.lat - p.lat) < 1e-6 && Math.abs(pl.lng - p.lng) < 1e-6));
+          if (match) mapIdxToPlace.set(idx, { id: match.id, lat: match.lat, lng: match.lng }); else mapIdxToPlace.set(idx, { id: null, lat: p.lat, lng: p.lng });
+        });
+        for (const item of stagedAdd) {
+          try {
+            if (!item.dataUrl && item.file) { try { item.dataUrl = await fileToDataUrl(item.file); } catch {} }
+            let lat = item.exifLat, lng = item.exifLng; let placeId = null;
+            if ((lat == null || lng == null) && item.selectedIndex != null) {
+              const mp = mapIdxToPlace.get(item.selectedIndex); if (mp) { lat = mp.lat; lng = mp.lng; placeId = mp.id; }
+            }
+            if (!item.dataUrl || lat == null || lng == null) continue;
+            const payload = { name: item.name || item.file?.name || 'photo', dataUrl: item.dataUrl, lat, lng }; if (placeId != null) payload.placeId = placeId; if (item.takenAt) payload.takenAt = item.takenAt;
+            const res = await fetch(`/api/trips/${trip.id}/photos`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            if (!res.ok) {
+              let msg = '';
+              try { const data = await res.json(); msg = data?.error || ''; } catch { try { msg = await res.text(); } catch {} }
+              console.error('AddTrip upload failed', { status: res.status, msg });
+            }
+          } catch (e) { console.error('AddTrip upload error', e); }
+        }
+      }
+    } catch (e) {
+      console.error('Create Trip failed', e);
+      alert('Failed to create trip. Please try again.');
+    } finally {
+      // Always return to Home page to avoid the user getting stuck on Add page
+      window.location.href = '/index.html';
     }
-    window.location.href = `/trip.html?id=${trip.id}`;
   });
 }
 

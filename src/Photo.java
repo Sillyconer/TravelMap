@@ -7,6 +7,12 @@ public final class Photo {
     public String mime = "";
     public int width = 0;
     public int height = 0;
+    public double lat = 0.0;
+    public double lng = 0.0;
+    public Integer placeId = null;
+    public Long takenAt = null;
+    public String url = "";
+    public String thumbUrl = "";
 
     public Photo() {}
 
@@ -21,7 +27,13 @@ public final class Photo {
           .append("\"filename\":\"").append(Utils.jsonEscape(filename)).append("\",")
           .append("\"mime\":\"").append(Utils.jsonEscape(mime)).append("\",")
           .append("\"width\":").append(width).append(',')
-          .append("\"height\":").append(height)
+        .append("\"height\":").append(height).append(',')
+        .append("\"lat\":").append(lat).append(',')
+        .append("\"lng\":").append(lng).append(',')
+        .append("\"placeId\":").append(placeId == null ? "null" : placeId.toString()).append(',')
+        .append("\"takenAt\":").append(takenAt == null ? "null" : takenAt.toString()).append(',')
+        .append("\"url\":\"").append(Utils.jsonEscape(url)).append("\",")
+        .append("\"thumbUrl\":\"").append(Utils.jsonEscape(thumbUrl)).append("\"")
           .append('}');
     }
 
@@ -34,6 +46,12 @@ public final class Photo {
         p.mime = Utils.asString(m.get("mime"));
         Object w = m.get("width"); if (w instanceof Number n) p.width = n.intValue();
         Object h = m.get("height"); if (h instanceof Number n) p.height = n.intValue();
+        Object lat = m.get("lat"); if (lat instanceof Number n) p.lat = n.doubleValue();
+        Object lng = m.get("lng"); if (lng instanceof Number n) p.lng = n.doubleValue();
+        Object pid = m.get("placeId"); if (pid instanceof Number n) p.placeId = n.intValue();
+        Object ta = m.get("takenAt"); if (ta instanceof Number n) p.takenAt = n.longValue();
+        p.url = Utils.asString(m.get("url"));
+        p.thumbUrl = Utils.asString(m.get("thumbUrl"));
         return p;
     }
 

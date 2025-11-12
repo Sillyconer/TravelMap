@@ -83,7 +83,12 @@ public final class Api implements HttpHandler {
 
             if (seg.size() >= 3 && "photos".equals(seg.get(2))) {
                 if (seg.size() == 4 && "GET".equals(method) && "download".equals(seg.get(3))) {
-                    String q = req.query().get("ids"); List<Integer> ids = parseIdList(q); Headers h = req.exchange().getResponseHeaders(); h.set("Content-Type", "application/zip"); h.set("Content-Disposition", "attachment; filename=\"trip-" + tripId + "-photos.zip\""); req.exchange().sendResponseHeaders(200, 0); try (OutputStream os = req.exchange().getResponseBody()) { store.writePhotosZip(tripId, ids, os); } return true;
+                    String q = req.query().get("ids");
+                    List<Integer> ids = (q == null || q.isBlank()) ? null : parseIdList(q);
+                    Headers h = req.exchange().getResponseHeaders(); h.set("Content-Type", "application/zip"); h.set("Content-Disposition", "attachment; filename=\"trip-" + tripId + "-photos.zip\"");
+                    req.exchange().sendResponseHeaders(200, 0);
+                    try (OutputStream os = req.exchange().getResponseBody()) { store.writePhotosZip(tripId, ids, os); }
+                    return true;
                 }
 
                 if (seg.size() == 3 && "POST".equals(method)) {
@@ -146,16 +151,24 @@ public final class Api implements HttpHandler {
 
     private static PhotoPayload decodePhotoPayload(String originalName, String dataUrl) throws ClientException {
         int comma = dataUrl.indexOf(','); if (comma < 0) throw new ClientException(400, "Malformed data URL"); String meta = dataUrl.substring(0, comma).toLowerCase(Locale.ROOT); String base64 = dataUrl.substring(comma + 1); byte[] bytes; try { bytes = java.util.Base64.getDecoder().decode(base64); } catch (IllegalArgumentException ex) { throw new ClientException(400, "Invalid base64 payload"); }
-        String ext = guessExtension(meta, originalName); String cleanName = (originalName == null || originalName.isBlank()) ? "photo" : originalName; return new PhotoPayload(cleanName, ext, bytes);
+        String ext = guessExtension(meta, originalName); // ext is normalized without dot
+        String cleanName = (originalName == null || originalName.isBlank()) ? "photo" : originalName;
+        return new PhotoPayload(cleanName, ext, bytes);
     }
 
     private static String guessExtension(String meta, String originalName) {
-        if (meta.contains("image/png") || endsWithIgnoreCase(originalName, ".png")) return ".png";
-        if (meta.contains("image/webp") || endsWithIgnoreCase(originalName, ".webp")) return ".webp";
-        if (meta.contains("image/heic") || endsWithIgnoreCase(originalName, ".heic")) return ".heic";
-        if (meta.contains("image/gif") || endsWithIgnoreCase(originalName, ".gif")) return ".gif";
-        if (originalName != null) { int dot = originalName.lastIndexOf('.'); if (dot > 0 && dot < originalName.length() - 1) { String ext = originalName.substring(dot).toLowerCase(Locale.ROOT); if (ext.length() <= 6) return ext; } }
-        return ".jpg";
+        if (meta.contains("image/png") || endsWithIgnoreCase(originalName, ".png")) return "png";
+        if (meta.contains("image/webp") || endsWithIgnoreCase(originalName, ".webp")) return "webp";
+        if (meta.contains("image/heic") || endsWithIgnoreCase(originalName, ".heic")) return "heic";
+        if (meta.contains("image/gif") || endsWithIgnoreCase(originalName, ".gif")) return "gif";
+        if (originalName != null) {
+            int dot = originalName.lastIndexOf('.');
+            if (dot > 0 && dot < originalName.length() - 1) {
+                String ext = originalName.substring(dot + 1).toLowerCase(Locale.ROOT);
+                if (ext.length() <= 6) return ext;
+            }
+        }
+        return "jpg";
     }
 
     private static boolean endsWithIgnoreCase(String value, String suffix) { return value != null && value.toLowerCase(Locale.ROOT).endsWith(suffix); }

@@ -2,7 +2,6 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -38,7 +37,16 @@ public final class Store implements StoreLike {
         Files.writeString(stateFile, state.toJson());
     }
 
-    public synchronized String tripsJson() { return state.toJson(); }
+    public synchronized String tripsJson() {
+        StringBuilder sb = new StringBuilder();
+        sb.append('[');
+        for (int i = 0; i < state.trips.size(); i++) {
+            if (i > 0) sb.append(',');
+            state.trips.get(i).appendJson(sb);
+        }
+        sb.append(']');
+        return sb.toString();
+    }
 
     public synchronized String personsJson() { StringBuilder sb = new StringBuilder(); sb.append('['); for (int i=0;i<state.people.size();i++){ if(i>0) sb.append(','); state.people.get(i).appendJson(sb);} sb.append(']'); return sb.toString(); }
 
@@ -53,11 +61,11 @@ public final class Store implements StoreLike {
         if (fields.containsKey("color")) t.color = fields.get("color");
         if (fields.containsKey("notes")) t.notes = fields.get("notes");
         if (fields.containsKey("description")) t.description = fields.get("description");
-        if (fields.containsKey("budget")) t.budget = Double.parseDouble(fields.get("budget"));
-        if (fields.containsKey("spent")) t.spent = Double.parseDouble(fields.get("spent"));
+    if (fields.containsKey("budget")) { String v = fields.get("budget"); if (v != null && !v.isBlank()) try { t.budget = Double.parseDouble(v); } catch (NumberFormatException ignored) {} }
+    if (fields.containsKey("spent")) { String v = fields.get("spent"); if (v != null && !v.isBlank()) try { t.spent = Double.parseDouble(v); } catch (NumberFormatException ignored) {} }
         if (fields.containsKey("startDate")) t.startDate = fields.get("startDate");
         if (fields.containsKey("endDate")) t.endDate = fields.get("endDate");
-        if (fields.containsKey("rating")) t.rating = Integer.parseInt(fields.get("rating"));
+    if (fields.containsKey("rating")) { String v = fields.get("rating"); if (v != null && !v.isBlank()) try { t.rating = Integer.parseInt(v); } catch (NumberFormatException ignored) {} }
         writeState(); return t.toJson();
     }
 
@@ -70,15 +78,15 @@ public final class Store implements StoreLike {
 
     public synchronized String addPlace(int tripId, String name, double lat, double lng, String note) throws IOException {
         Trip t = findTrip(tripId); if (t == null) throw new IOException("Trip not found");
-        Place p = new Place(state.nextPlaceId++, name, lat, lng); p.description = note; t.places.add(p); writeState(); return p.toJson();
+        Place p = new Place(state.nextPlaceId++, name, lat, lng); p.note = note; t.places.add(p); writeState(); return p.toJson();
     }
 
     public synchronized String updatePlace(int tripId, int placeId, Map<String, String> fields) throws IOException {
         Place p = findPlace(tripId, placeId); if (p == null) throw new IOException("Place not found");
         if (fields.containsKey("name")) p.name = fields.get("name");
-        if (fields.containsKey("description")) p.description = fields.get("description");
+        if (fields.containsKey("note")) p.note = fields.get("note");
         if (fields.containsKey("lat")) p.lat = Double.parseDouble(fields.get("lat"));
-        if (fields.containsKey("lon")) p.lon = Double.parseDouble(fields.get("lon"));
+        if (fields.containsKey("lng")) p.lng = Double.parseDouble(fields.get("lng"));
         writeState(); return p.toJson();
     }
 
@@ -103,10 +111,12 @@ public final class Store implements StoreLike {
     public synchronized String addPhoto(int tripId, String originalName, double lat, double lng, Integer placeId, Long takenAt, String extension, byte[] data) throws IOException {
         Trip t = findTrip(tripId); if (t == null) throw new IOException("Trip not found");
         int id = state.nextPhotoId++;
-        String fname = String.format("photo-%d.%s", id, extension == null ? "jpg" : extension);
+        String ext = (extension == null || extension.isBlank()) ? "jpg" : extension.replaceFirst("^\\.", "");
+        String fname = String.format("photo-%d.%s", id, ext);
         Path f = photoDir.resolve(fname);
         Files.write(f, data);
         // attempt thumbnail
+        boolean wroteThumb = false;
         try (InputStream in = new ByteArrayInputStream(data)) {
             BufferedImage img = ImageIO.read(in);
             if (img != null) {
@@ -115,13 +125,16 @@ public final class Store implements StoreLike {
                 g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
                 g.drawImage(img, 0, 0, thumb.getWidth(), thumb.getHeight(), null);
                 g.dispose();
-                ImageIO.write(thumb, extension == null ? "jpg" : extension, photoDir.resolve("thumbs").resolve(fname).toFile());
+                if (ImageIO.write(thumb, ext, photoDir.resolve("thumbs").resolve(fname).toFile())) {
+                    wroteThumb = true;
+                }
             }
         } catch (Throwable ignore) { }
 
         Photo ph = new Photo(id, originalName, fname, "");
         ph.width = 0; ph.height = 0;
-        if (placeId != null) ph.id = id; // keep id
+        ph.lat = lat; ph.lng = lng; ph.placeId = placeId; ph.takenAt = takenAt;
+    ph.url = "/photos/" + fname; ph.thumbUrl = wroteThumb ? ("/thumbs/" + fname) : "";
         t.photos.add(ph);
         writeState(); return ph.toJson();
     }
@@ -162,9 +175,9 @@ public final class Store implements StoreLike {
         }
     }
 
-    public synchronized String createPerson(String name, String color) throws IOException { Person p = new Person(state.nextPersonId++, name); state.people.add(p); writeState(); return p.toJson(); }
+    public synchronized String createPerson(String name, String color) throws IOException { Person p = new Person(state.nextPersonId++, name, color); state.people.add(p); writeState(); return p.toJson(); }
 
-    public synchronized String updatePerson(int personId, String name, String color) throws IOException { for (Person p : state.people) if (p.id == personId) { p.name = name; writeState(); return p.toJson(); } throw new IOException("Person not found"); }
+    public synchronized String updatePerson(int personId, String name, String color) throws IOException { for (Person p : state.people) if (p.id == personId) { if (name != null) p.name = name; if (color != null) p.color = color; writeState(); return p.toJson(); } throw new IOException("Person not found"); }
 
     public synchronized boolean deletePerson(int personId) throws IOException { for (int i=0;i<state.people.size();i++) if (state.people.get(i).id == personId) { state.people.remove(i); writeState(); return true; } return false; }
 

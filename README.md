@@ -1,50 +1,128 @@
-## TravelMap - Personal trips on a world map
+## TravelMap
 
-This is a lightweight Java web app that lets you record trips and places you've been and see them on an interactive world map. Each trip can have multiple places; markers are shown for each place and a colored line connects the places per trip.
+Personal trips on an interactive world map. Create trips, add places, upload photos, and see everything plotted with colors and lines.
 
-Backend is pure Java (no external dependencies) using the built-in HTTP server; frontend uses Leaflet from a CDN.
+Backend is pure Java (no framework) using the built‑in HTTP server. Frontend is static HTML/CSS/JS and Leaflet from a CDN.
 
-### Run locally
+## Quick start
 
-Requirements: Java 17+ (or any Java version that provides `com.sun.net.httpserver.HttpServer`).
+Requirements
+- Java 17+
 
-1. Compile
-2. Run server
-3. Open in your browser at http://localhost:8080
+From the `TravelMap` folder:
 
-#### Compile and run
-
-Using VS Code Java: use Run on `App.main`. Or from a terminal in the `TravelMap` folder:
-
-```
+```powershell
+# Compile
 javac -d bin src/*.java
+
+# Run
 java -cp bin App
+
+# Open the app
+# http://localhost:8080
 ```
 
-On first run, this will create a `data/` folder for persistence (saving state to `data/state.json`) and start the server on port 8080.
+On first run the app creates a `data/` folder for persistence:
+- `data/state.json` – JSON store
+- `data/photos/` – original images
+- `data/photos/thumbs/` – generated thumbnails (for supported formats)
+- `data/backup/state-YYYY-MM-DD.json` – daily snapshot written the first time the app saves that day
 
-### How it works
+## Configuration
 
-- Open the app; create a Trip with a name and color.
-- Select the trip, click on the map to drop a pin, optionally give it a name, then press "Add Last Click".
-- Trips are shown in a list with toggles. Each trip renders its markers and a polyline in the chosen color.
-- Data is saved to `data/state.json` so your trips persist across restarts. A nightly snapshot is written to `data/backup/state-YYYY-MM-DD.json` the first time the app saves on a given day.
+Command‑line flags (optional):
+- `--port=8080` – HTTP port (default 8080)
+- `--db=auto|json|sqlite` – storage mode
+  - `auto` (default): use SQLite if the JDBC driver is present, otherwise JSON
+  - `sqlite`: force SQLite (requires `org.sqlite.JDBC` on classpath)
+  - `json`: force JSON file store
 
-### Project layout
+Data & folders
+- Static files: `public/`
+- Data: `data/` (created on first run)
+
+## What you can do
+
+- Add trips with name and color
+- Add places to a trip (lat/lng with a note), reorder places, draw polylines
+- Assign people to trips (each person has a color)
+- Upload photos (optional GPS or choose a place), generate thumbnails where supported
+- Download selected/all photos as a zip
+
+## Project layout
 
 - `src/`
-  - `App.java` – single-file backend (HTTP API, persistence, models)
-  - `StaticFileHandler.java` – serves files from `public/`
-- `public/` – Static frontend (HTML/JS/CSS)
-- `data/` – Persistence (`state.dat`) and uploaded photos
+  - `App.java` – tiny entrypoint (creates `Config` and `Server`)
+  - `Config.java` – resolves ports, data directories, and store mode
+  - `Server.java` – HTTP server wiring and contexts
+  - `Api.java` – `/api` routes and handlers
+  - `Request.java` – path/query/body helpers
+  - `Utils.java` – JSON responses, form parsing, helpers
+  - `Json.java` – minimal JSON reader for request bodies and state
+  - `StoreLike.java` – storage interface used by the API
+  - `Store.java` – JSON file store (default)
+  - `SqlStore.java` – SQLite store (used if JDBC driver is found)
+  - Models: `Trip.java`, `Place.java`, `Photo.java`, `Person.java`, `State.java`
+  - `StaticFileHandler.java` – serves `/`, `/photos/`, `/thumbs/`
+- `public/` – static frontend (HTML/JS/CSS)
+- `data/` – state, photos, thumbnails, backups
 
-### API (for reference)
+## API overview
 
-- `GET /api/trips` → returns an array of trips with places, photos, and assigned people
-- `POST /api/trips?name=...&color=#rrggbb` → creates a trip and returns its JSON
-- `POST /api/trips/{id}/places?name=...&lat=..&lng=..` → adds a place, returns the updated trip JSON
+Trips
+- `GET /api/trips` → `[Trip]` (array)
+- `POST /api/trips` (form: `name`, `color`) → new Trip
+- `POST /api/trips/{tripId}/update` (form: `name?`, `color?`, `budget?`, `spent?`, `startDate?`, `endDate?`, `rating?`, `description?`) → updated Trip
+- `DELETE /api/trips/{tripId}` → `{ ok: true }`
 
-### Notes
+Places
+- `POST /api/trips/{tripId}/places` (form: `name`, `lat`, `lng`, `note?`) → Place
+- `POST /api/trips/{tripId}/places/{placeId}/update` (form: `name?`, `note?`, `lat?`, `lng?`) → Place
+- `DELETE /api/trips/{tripId}/places/{placeId}` → `{}`
+- `POST /api/trips/{tripId}/places/reorder` (form: `order` = comma‑separated place IDs) → Trip
 
-- No external Java libs are required. Frontend JS uses Leaflet via CDN.
-- Storage is intentionally simple; if you need multi-user or richer features later, consider adding a database and a Java web framework.
+Trip people
+- `POST /api/trips/{tripId}/persons` (form: `personIds` = comma‑separated IDs) → Trip
+
+Photos
+- `POST /api/trips/{tripId}/photos` (JSON: `{ name, dataUrl, lat, lng, placeId?, takenAt? }`) → Photo
+- `POST /api/trips/{tripId}/photos/{photoId}/update` (form: `placeId?`) → Photo
+- `DELETE /api/trips/{tripId}/photos/{photoId}` → `{}`
+- `GET /api/trips/{tripId}/photos/download?ids=1,2,3` → zip of selected photos; omit `ids` to download all
+- `DELETE /api/photos` → `{ removed: n }` (danger: removes all photos)
+
+People
+- `GET /api/persons` → `[Person]`
+- `POST /api/persons` (form: `name`, `color`) → new Person
+- `POST /api/persons/{id}/update` (form: `name?`, `color?`) → Person
+- `DELETE /api/persons/{id}` → `{}`
+
+Shapes (JSON)
+- Trip: `{ id, name, color, notes, description, budget, spent, startDate, endDate, rating, places:[Place], photos:[Photo], personIds:[int] }`
+- Place: `{ id, name, note, lat, lng }`
+- Photo: `{ id, name, filename, mime, width, height, lat, lng, placeId, takenAt, url, thumbUrl }`
+- Person: `{ id, name, color }`
+
+## Development
+
+With VS Code
+- Use the provided `tasks.json` or run/debug `App.main` from the editor.
+
+Terminal commands (PowerShell)
+- Compile: `javac -d bin src/*.java`
+- Run: `java -cp bin App`
+
+Switching store
+- Default (auto): uses SQLite if the `org.sqlite.JDBC` driver is present, else JSON file store
+- Force JSON: `java -cp bin App --db=json`
+- Force SQLite: add the driver to classpath and run `--db=sqlite`
+
+## Notes & limitations
+
+- Thumbnails rely on Java ImageIO. Common formats (JPG/PNG/GIF) are supported by default. AVIF/HEIC typically are not without extra plugins; for unsupported formats, photos are still saved and served, but `thumbUrl` may be blank (the UI falls back to `url`).
+- If the port is in use, stop the existing process or run with `--port=XXXX`.
+- The JSON store writes the entire state file on each change; it is simple and safe for single‑user use. Use the SQLite store for larger datasets or concurrent edits.
+
+## License
+
+MIT (or classroom‑specific terms if provided by your course). If unsure, check with your instructor or repository policy.

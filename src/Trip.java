@@ -39,9 +39,10 @@ public final class Trip {
         for (int i = 0; i < places.size(); i++) { if (i > 0) sb.append(','); places.get(i).appendJson(sb); }
         sb.append("],\"photos\":[");
         for (int i = 0; i < photos.size(); i++) { if (i > 0) sb.append(','); photos.get(i).appendJson(sb); }
-        sb.append("],\"personIds\":[");
-        for (int i = 0; i < personIds.size(); i++) { if (i > 0) sb.append(','); sb.append(personIds.get(i)); }
-        sb.append("}");
+    sb.append("],\"personIds\":[");
+    for (int i = 0; i < personIds.size(); i++) { if (i > 0) sb.append(','); sb.append(personIds.get(i)); }
+    sb.append(']');
+    sb.append('}');
     }
 
     @SuppressWarnings("unchecked")
@@ -55,7 +56,7 @@ public final class Trip {
         t.startDate = Utils.asString(m.get("startDate"));
         t.endDate = Utils.asString(m.get("endDate"));
         Object rating = m.get("rating"); if (rating instanceof Number n) t.rating = n.intValue();
-        Object placesArr = m.get("places"); if (placesArr instanceof List<?> list) { for (Object it : list) if (it instanceof Map<?, ?> pm) t.places.add(Place.fromJson((Map<String, Object>) pm)); }
+    Object placesArr = m.get("places"); if (placesArr instanceof List<?> list) { for (Object it : list) if (it instanceof Map<?, ?> pm) t.places.add(Place.fromJson((Map<String, Object>) pm)); }
         Object photosArr = m.get("photos"); if (photosArr instanceof List<?> list) { for (Object it : list) if (it instanceof Map<?, ?> phm) t.photos.add(Photo.fromJson((Map<String, Object>) phm)); }
         Object pids = m.get("personIds"); if (pids instanceof List<?> list) { for (Object it : list) if (it instanceof Number n) t.personIds.add(n.intValue()); }
         return t;
