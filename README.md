@@ -123,6 +123,3 @@ Switching store
 - If the port is in use, stop the existing process or run with `--port=XXXX`.
 - The JSON store writes the entire state file on each change; it is simple and safe for single‑user use. Use the SQLite store for larger datasets or concurrent edits.
 
-## License
-
-MIT (or classroom‑specific terms if provided by your course). If unsure, check with your instructor or repository policy.
